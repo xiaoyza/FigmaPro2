@@ -1,5 +1,5 @@
 import os
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, ConfigDict
 
 class Settings(BaseSettings):
     DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/bidding"
@@ -7,8 +7,8 @@ class Settings(BaseSettings):
     AI_API_KEY: str = ""
     UPLOAD_DIR: str = "./uploads"
     HIGH_THRESHOLD: int = 80
+    SQL_ECHO: bool = False
 
-    class Config:
-        env_file = ".env"
+    model_config = ConfigDict(env_file=".env")
 
 settings = Settings()
