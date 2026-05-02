@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:minimax-algeng-chat-tts.oss-cn-wulanchabu.aliyuncs.com)",
+      "Bash(mkdir -p /c/Users/叶小白/Documents/trae_projects/FigmaPro2/docs/images)",
+      "Bash(curl -L -o img1.jpeg \"https://minimax-algeng-chat-tts.oss-cn-wulanchabu.aliyuncs.com/ccv2%2F2026-05-01%2FMiniMax-M2.7-highspeed%2F2034144961691128465%2F33b0d5a9dce63a2750bfa8afd9b0655d55e85512fadf3a3a1309a374b16c84ad..jpeg?Expires=1777731054&OSSAccessKeyId=LTAI5tGLnRTkBjLuYPjNcKQ8&Signature=PoTM%2B8stySg%2FOiovadtWq1BdTXw%3D\")",
+      "Bash(curl -L -o img2.jpeg \"https://minimax-algeng-chat-tts.oss-cn-wulanchabu.aliyuncs.com/ccv2%2F2026-05-01%2FMiniMax-M2.7-highspeed%2F2034144961691128465%2F8136e273dc7f81c0e15fdf26e444a4dff2ff52e181f90ecadf5f079c13f08fbc..jpeg?Expires=1777731054&OSSAccessKeyId=LTAI5tGLnRTkBjLuYPjNcKQ8&Signature=Kl1iajTW8%2BHRRph%2BPU8YrMdm5r4%3D\")",
+      "Bash(curl -L -o img3.png \"https://minimax-algeng-chat-tts.oss-cn-wulanchabu.aliyuncs.com/ccv2%2F2026-05-01%2FMiniMax-M2.7-highspeed%2F2034144961691128465%2F8434b596daa49406e8b5f20ea3d5c0c675412424d43359d366a9e7c0fb3936ac..png?Expires=1777731055&OSSAccessKeyId=LTAI5tGLnRTkBjLuYPjNcKQ8&Signature=uc68wV8K4tlAaUgzefP8nCRRCQk%3D\")",
+      "Bash(curl -L -o img4.png \"https://minimax-algeng-chat-tts.oss-cn-wulanchabu.aliyuncs.com/ccv2%2F2026-05-01%2FMiniMax-M2.7-highspeed%2F2034144961691128465%2Ff2a660258be389fb055d8513dbbd06f2e5abb891f7b58dca8e29cc7f281bf588..png?Expires=1777731055&OSSAccessKeyId=LTAI5tGLnRTkBjLuYPjNcKQ8&Signature=en2wtrS%2FRZGZq4zeOcB4Ol6CGGA%3D\")",
+      "Bash(curl -L -o img5.jpeg \"https://minimax-algeng-chat-tts.oss-cn-wulanchabu.aliyuncs.com/ccv2%2F2026-05-01%2FMiniMax-M2.7-highspeed%2F2034144961691128465%2F111afb3b92da1263fe5822061d8aa47e1ae0fe485ee4ecdc7a668b6d4e188ee7..jpeg?Expires=1777731056&OSSAccessKeyId=LTAI5tGLnRTkBjLuYPjNcKQ8&Signature=AU6W3i3SsFRzJM0%2BoDMkIqxHdMQ%3D\")",
+      "Bash(curl -s -X POST https://open.bigmodel.cn/api/paas/v4/chat/completions -H 'Authorization: Bearer 5c1c7ea3c15f23327136183970f0710a.PPvY00eb3CsrHLAh' -H 'Content-Type: application/json' -d '{ *)",
+      "Bash(npm run *)",
+      "Bash(rm -f \"c:/Users/叶小白/Documents/trae_projects/FigmaPro2/.git/index.lock\")",
+      "Bash(git add *)",
+      "Bash(rm -f .git/index.lock)",
+      "Bash(git rm *)"
+    ]
+  }
+}
