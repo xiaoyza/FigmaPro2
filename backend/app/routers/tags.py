@@ -5,7 +5,6 @@ from sqlalchemy import select, delete
 
 from app.database import get_db
 from app.models import Tag, TagStats
-from app.schemas import TagSchema
 
 router = APIRouter(prefix="/api", tags=["tags"])
 
@@ -67,6 +66,8 @@ async def merge_tags(
 async def delete_tag(tag_name: str, db: AsyncSession = Depends(get_db)):
     """Delete tag - :path handles slashes in tag names"""
     result = await db.execute(delete(Tag).where(Tag.name == tag_name))
+    if result.rowcount == 0:
+        raise HTTPException(status_code=404, detail="Tag not found")
     await db.commit()
     return {"success": True}
 
@@ -78,10 +79,18 @@ async def save_tags(
     db: AsyncSession = Depends(get_db)
 ):
     """Save tags to batch"""
+    try:
+        batch_uuid = uuid.UUID(batch_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid batch_id format")
+
     tags_data = body.get("tags", [])
     for tag_data in tags_data:
+        tag_name = tag_data.get("name")
+        if not tag_name:
+            continue  # Skip tags without name
         tag = Tag(
-            batch_id=uuid.UUID(batch_id),
+            batch_id=batch_uuid,
             name=tag_data.get("name"),
             ai_generated=tag_data.get("ai_generated", False),
             is_standard=tag_data.get("is_standard", False),
