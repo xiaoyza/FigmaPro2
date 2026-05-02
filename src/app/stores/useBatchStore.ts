@@ -2,6 +2,14 @@
 import { create } from 'zustand';
 import type { Batch, BatchFile, ParsedModule } from '../types';
 import * as api from '../services/api';
+import { USE_MOCK } from '../services/api';
+
+// 格式化文件大小
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
 
 interface BatchState {
   batch: Batch | null;
@@ -61,6 +69,39 @@ export const useBatchStore = create<BatchState>((set, get) => ({
   uploadFiles: async (batchId, files) => {
     set({ loading: true });
     await api.uploadFiles(batchId, files);
+
+    // 在 Mock 模式下，从 FileList 创建可视化的文件条目
+    if (USE_MOCK) {
+      const newFiles: BatchFile[] = Array.from(files).map((file, index) => {
+        const isPdf = file.name.toLowerCase().endsWith('.pdf');
+        const isWord = file.name.toLowerCase().endsWith('.doc') || file.name.toLowerCase().endsWith('.docx');
+        const fileType = isPdf ? 'pdf' : isWord ? 'word' : 'pdf';
+        const codeLetter = String.fromCharCode(65 + (get().files.length + index)); // A, B, C...
+
+        return {
+          id: `f-${Date.now()}-${index}`,
+          code: `文档${codeLetter}`,
+          name: file.name,
+          size: formatFileSize(file.size),
+          type: fileType as 'pdf' | 'word',
+          status: 'done' as const,
+          progress: 100,
+          pages: 0,
+          modules: 0,
+          tags: 0,
+          time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+          aggregated: false,
+        };
+      });
+
+      set((state) => ({
+        files: [...state.files, ...newFiles],
+        loading: false,
+      }));
+      return;
+    }
+
+    // 真实 API 模式
     await get().fetchFiles(batchId);
     set({ loading: false });
   },
@@ -90,6 +131,16 @@ export const useBatchStore = create<BatchState>((set, get) => ({
   submitForReview: async (batchId) => {
     set({ loading: true });
     await api.submitForReview(batchId);
+
+    // 在 Mock 模式下直接更新 batch 状态
+    if (USE_MOCK) {
+      set((state) => ({
+        batch: state.batch ? { ...state.batch, status: 'submitted' } : null,
+        loading: false,
+      }));
+      return;
+    }
+
     await get().fetchBatch(batchId);
     set({ loading: false });
   },

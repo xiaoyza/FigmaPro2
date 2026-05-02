@@ -1,7 +1,7 @@
 // src/app/services/api.ts
 
 const API_BASE = '/api';
-const USE_MOCK = false; // 开关：true使用Mock，false使用真实API
+export const USE_MOCK = true; // 开关：true使用Mock，false使用真实API
 
 // ========== API响应类型 ==========
 interface ApiResponse<T> {

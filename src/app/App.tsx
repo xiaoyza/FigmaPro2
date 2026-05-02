@@ -13,6 +13,7 @@ import { ComplianceReport } from "./components/pages/ComplianceReport";
 import { TodoListPage } from "./components/pages/TodoList";
 import { PageHeader } from "./components/layout/PageHeader";
 import { Card } from "./components/ui/card";
+import { Toaster } from "./components/ui/sonner";
 
 type View =
   | { page: PageKey }
@@ -91,6 +92,7 @@ export default function App() {
           )}
         </main>
       </div>
+      <Toaster />
     </div>
   );
 }

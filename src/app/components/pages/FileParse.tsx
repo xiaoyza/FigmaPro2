@@ -46,6 +46,7 @@
  * ============================================================================
  */
 import { useState, useMemo, useRef, useCallback, useEffect } from "react";
+import { toast } from "sonner";
 import {
   Upload,
   FileText,
@@ -307,16 +308,18 @@ const MetricTooltipIcon = () => (
 
 export function FileParse() {
   // Store connections
-  const { batch, files, activeFileId, setActiveFileId, uploadFiles, startParse, retryFileParse, exportBatchJson, submitForReview } = useBatchStore();
-  const { tags, fetchTags } = useTagStore();
+  const { batch, files, loading, activeFileId, setActiveFileId, uploadFiles, startParse, retryFileParse, exportBatchJson, submitForReview } = useBatchStore();
+  const { tags, fetchTags, renameTag, mergeTags, deleteTag, saveTags } = useTagStore();
   const { task: comparisonTask, startComparison, fetchProgress, cancelComparison, alignItems, setAlignItems } = useComparisonStore();
 
   // Derive display data from stores with mock fallbacks
   const displayFiles = files.length > 0 ? files : mockFiles;
-  const displayTags = tags.length > 0 ? tags : mockTagPool;
 
   // Local tag pool state for tag management operations (rename/merge/delete/add)
   const [tagPool, setTagPool] = useState<TagCard[]>(INITIAL_TAG_POOL);
+
+  // 使用本地 tagPool 作为标签数据源（标签管理操作更新的是 tagPool）
+  const displayTags = tagPool;
 
   const [selectedFiles, setSelectedFiles] = useState<string[]>([]);
   const [fileStatusFilter, setFileStatusFilter] = useState<FileStatus | "all">("all");
@@ -391,6 +394,13 @@ export function FileParse() {
     };
   }, []);
 
+  // 组件挂载时获取批次数据
+  useEffect(() => {
+    const batchId = mockBatch.id; // USE_MOCK=true 模式下使用 mock batchId
+    useBatchStore.getState().fetchBatch(batchId);
+    useBatchStore.getState().fetchFiles(batchId);
+  }, []);
+
   const handleOpenAlign = (tag: string) => {
     const m = modulesA.find((x) => x.tag === tag);
     if (m) {
@@ -409,16 +419,24 @@ export function FileParse() {
     setRenameDialogOpen(true);
   };
 
-  const confirmRenameTag = () => {
-    if (!renameNewName.trim()) return;
-    setTagPool((prev) =>
-      prev.map((t) =>
-        t.name === renameTagName ? { ...t, name: renameNewName.trim() } : t
-      )
-    );
-    setRenameDialogOpen(false);
-    setRenameTagName("");
-    setRenameNewName("");
+  const confirmRenameTag = async () => {
+    if (!renameNewName.trim() || !renameTagName) return;
+    try {
+      await renameTag(renameTagName, renameNewName.trim());
+      // 同步更新本地 tagPool 状态
+      setTagPool((prev) =>
+        prev.map((t) =>
+          t.name === renameTagName ? { ...t, name: renameNewName.trim() } : t
+        )
+      );
+      toast.success(`标签已重命名为"${renameNewName.trim()}"`);
+      setRenameDialogOpen(false);
+      setRenameTagName("");
+      setRenameNewName("");
+    } catch (e) {
+      toast.error("重命名标签失败");
+      console.error('重命名标签失败:', e);
+    }
   };
 
   const handleMergeTag = (tagName: string) => {
@@ -427,32 +445,34 @@ export function FileParse() {
     setMergeDialogOpen(true);
   };
 
-  const confirmMergeTag = () => {
-    if (!mergeTargetTag) return;
-    // 合并逻辑：删除源标签，更新目标标签的统计数据
-    setTagPool((prev) => {
-      const source = prev.find((t) => t.name === mergeTagName);
-      const target = prev.find((t) => t.name === mergeTargetTag);
-      if (!source || !target) return prev;
-
-      return prev
-        .filter((t) => t.name !== mergeTagName)
-        .map((t) =>
-          t.name === mergeTargetTag
-            ? {
-                ...t,
-                moduleCount: t.moduleCount + source.moduleCount,
-                sameTag: Math.max(t.sameTag, source.sameTag),
-              }
-            : t
-        );
-    });
-    setMergeDialogOpen(false);
-    setMergeTagName("");
-    setMergeTargetTag("");
+  const confirmMergeTag = async () => {
+    if (!mergeTargetTag || !mergeTagName) return;
+    try {
+      await mergeTags(mergeTagName, mergeTargetTag);
+      // 同步更新本地 tagPool 状态：删除源标签，更新目标标签统计
+      setTagPool((prev) => {
+        const source = prev.find((t) => t.name === mergeTagName);
+        const target = prev.find((t) => t.name === mergeTargetTag);
+        if (!source || !target) return prev;
+        return prev
+          .filter((t) => t.name !== mergeTagName)
+          .map((t) =>
+            t.name === mergeTargetTag
+              ? { ...t, moduleCount: t.moduleCount + source.moduleCount, sameTag: Math.max(t.sameTag, source.sameTag) }
+              : t
+          );
+      });
+      toast.success(`"${mergeTagName}"已合并到"${mergeTargetTag}"`);
+      setMergeDialogOpen(false);
+      setMergeTagName("");
+      setMergeTargetTag("");
+    } catch (e) {
+      toast.error("合并标签失败");
+      console.error('合并标签失败:', e);
+    }
   };
 
-  const handleMarkAsStandard = (tagName: string) => {
+  const handleMarkAsStandard = async (tagName: string) => {
     setTagPool((prev) =>
       prev.map((t) =>
         t.name === tagName
@@ -460,11 +480,23 @@ export function FileParse() {
           : t
       )
     );
+    // 同步到 store 并持久化
+    if (batch?.id) {
+      await saveTags(batch.id, tagPool);
+    }
   };
 
-  const handleDeleteTag = (tagName: string) => {
+  const handleDeleteTag = async (tagName: string) => {
     if (confirm(`确定要删除标签"${tagName}"吗？删除后关联的模块将失去标签。`)) {
-      setTagPool((prev) => prev.filter((t) => t.name !== tagName));
+      try {
+        await deleteTag(tagName);
+        // 同步更新本地 tagPool 状态
+        setTagPool((prev) => prev.filter((t) => t.name !== tagName));
+        toast.success(`标签"${tagName}"已删除`);
+      } catch (e) {
+        toast.error("删除标签失败");
+        console.error('删除标签失败:', e);
+      }
     }
   };
 
@@ -473,10 +505,10 @@ export function FileParse() {
     setAddTagDialogOpen(true);
   };
 
-  const confirmAddTag = () => {
+  const confirmAddTag = async () => {
     if (!newTagName.trim()) return;
     if (tagPool.some((t) => t.name === newTagName.trim())) {
-      alert("标签名称已存在");
+      toast.error("标签名称已存在");
       return;
     }
     const newTag: TagCard = {
@@ -492,6 +524,11 @@ export function FileParse() {
       note: "手动新增",
     };
     setTagPool((prev) => [...prev, newTag]);
+    // 同步到 store 并持久化
+    if (batch?.id) {
+      await saveTags(batch.id, tagPool);
+    }
+    toast.success(`标签"${newTagName.trim()}"已添加`);
     setAddTagDialogOpen(false);
     setNewTagName("");
   };
@@ -506,6 +543,20 @@ export function FileParse() {
     }
   };
 
+  const handleStartParse = async () => {
+    if (!batch?.id) return;
+    toast.success("开始解析任务已启动");
+    await startParse(batch.id);
+    toast.success("文档解析完成");
+  };
+
+  const handleSubmitForReview = async () => {
+    if (!batch?.id) return;
+    await submitForReview(batch.id);
+    setBatchStatus("submitted");
+    toast.success("已提交审核");
+  };
+
   // ---------------- Module Comparison Helpers ----------------
 
   /**
@@ -514,16 +565,25 @@ export function FileParse() {
    * Request: { tagIds?: string[], includeFiles?: string[] }
    * Response: { taskId: string, status: 'processing', totalTags: number, totalPairs: number, message: string }
    */
-  const handleStartComparison = () => {
+  const handleStartComparison = async () => {
     if (!batch?.id) return;
-    // Connect to store's startComparison
-    startComparison(batch.id);
+
+    // Open dialog and set initial state first for immediate feedback
     setComparisonDialogOpen(true);
     setComparisonStatus('processing');
     setComparisonProgress(0);
     setComparisonCurrentTag(tagPool[0]?.name || "");
     setComparisonTotal(tagPool.length * 10);
     setComparisonProcessed(0);
+
+    // Call API to start comparison
+    await startComparison(batch.id);
+
+    // Get taskId from store and start polling
+    const taskId = useComparisonStore.getState().task?.taskId;
+    if (taskId) {
+      startComparisonPolling(taskId);
+    }
   };
 
   /**
@@ -748,8 +808,8 @@ export function FileParse() {
               <Upload className="w-4 h-4" /> 上传文件
             </Button>
             {/* 开始解析：批次状态 draft → parsing；POST /batches/{id}/parse:start */}
-            <Button variant="outline" size="sm" className="gap-1.5" onClick={() => batch?.id && startParse(batch.id)}>
-              <Sparkles className="w-4 h-4" /> 开始解析
+            <Button variant="outline" size="sm" className="gap-1.5" onClick={handleStartParse} disabled={loading}>
+              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />} 开始解析
             </Button>
             {/* 标签管理：打开右侧 Sheet（720px），含重命名/合并/标准化/删除/新增 */}
             <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setTagManagerOpen(true)}>
@@ -778,7 +838,7 @@ export function FileParse() {
               <Download className="w-4 h-4" /> 导出 JSON
             </Button>
             {/* 提交审核：进入「模块审核」页面流转；批次状态 wait_submit → submitted */}
-            <Button size="sm" className="gap-1.5" onClick={() => batch?.id && submitForReview(batch.id)}>
+            <Button size="sm" className="gap-1.5" onClick={handleSubmitForReview}>
               <Send className="w-4 h-4" /> 提交审核
             </Button>
           </>

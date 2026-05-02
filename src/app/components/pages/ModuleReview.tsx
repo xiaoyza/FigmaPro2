@@ -46,6 +46,7 @@
  * ============================================================================
  */
 import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import {
   CheckCircle2,
   XCircle,
@@ -318,6 +319,29 @@ export function ModuleReview() {
     return true;
   });
 
+  // 批量操作处理函数
+  const handleBatchIngest = async () => {
+    if (checked.length === 0) return;
+    const result = await batchIngest(checked);
+    if (result.failed.length > 0) {
+      toast.error(`部分入库失败: ${result.failed.length} 项`);
+    } else {
+      toast.success(`成功入库 ${result.succeeded.length} 项`);
+    }
+    setChecked([]);
+  };
+
+  const handleBatchReturn = async () => {
+    if (checked.length === 0) return;
+    const result = await batchReturn(checked);
+    if (result.failed.length > 0) {
+      toast.error(`部分退回失败: ${result.failed.length} 项`);
+    } else {
+      toast.success(`成功退回 ${result.succeeded.length} 项`);
+    }
+    setChecked([]);
+  };
+
   return (
     <>
       {/* ========================================================================
@@ -334,11 +358,11 @@ export function ModuleReview() {
               <Tags className="w-4 h-4" /> 标签管理
             </Button>
             {/* 批量退回重聚合：候选组 stage 回退到 aggregating，便于重新组织聚合结果 */}
-            <Button variant="outline" size="sm" className="gap-1.5">
+            <Button variant="outline" size="sm" className="gap-1.5" onClick={handleBatchReturn} disabled={checked.length === 0}>
               <Undo2 className="w-4 h-4" /> 批量退回重聚合
             </Button>
             {/* 批量确认入库：对当前列表勾选项执行 ingest，进入模块知识库 */}
-            <Button size="sm" className="gap-1.5">
+            <Button size="sm" className="gap-1.5" onClick={handleBatchIngest} disabled={checked.length === 0}>
               <ShieldCheck className="w-4 h-4" /> 批量确认入库
             </Button>
           </>
@@ -482,13 +506,13 @@ export function ModuleReview() {
           {checked.length > 0 && (
             <div className="flex items-center gap-1.5 mr-2">
               <span className="text-[12px] text-muted-foreground">已选 {checked.length} 组</span>
-              <Button variant="outline" size="sm" className="h-8 gap-1.5 text-emerald-600 border-emerald-200" onClick={() => batchIngest(checked)}>
+              <Button variant="outline" size="sm" className="h-8 gap-1.5 text-emerald-600 border-emerald-200" onClick={handleBatchIngest}>
                 <CheckCircle2 className="w-3.5 h-3.5" /> 确认入库
               </Button>
-              <Button variant="outline" size="sm" className="h-8 gap-1.5">
+              <Button variant="outline" size="sm" className="h-8 gap-1.5" disabled>
                 <Split className="w-3.5 h-3.5" /> 拆分
               </Button>
-              <Button variant="outline" size="sm" className="h-8 gap-1.5 text-red-600 border-red-200">
+              <Button variant="outline" size="sm" className="h-8 gap-1.5 text-red-600 border-red-200" disabled>
                 <XCircle className="w-3.5 h-3.5" /> 驳回
               </Button>
             </div>
