@@ -1,5 +1,5 @@
 import os
-from pydantic_settings import BaseSettings, ConfigDict
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/bidding"
@@ -9,6 +9,6 @@ class Settings(BaseSettings):
     HIGH_THRESHOLD: int = 80
     SQL_ECHO: bool = False
 
-    model_config = ConfigDict(env_file=".env")
+    model_config = SettingsConfigDict(env_file=".env")
 
 settings = Settings()
