@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy import String, Integer, Float, DateTime, ForeignKey, Text
 from sqlalchemy.dialects.postgresql import UUID, JSONB, ARRAY
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -34,8 +34,8 @@ class CandidateGroup(Base):
     diffs: Mapped[list] = mapped_column(ARRAY(Text), default=list)
     not_reuse: Mapped[list] = mapped_column(ARRAY(Text), default=list)
     suggestion: Mapped[str] = mapped_column(String(20))
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
-    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now(timezone.utc))
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now(timezone.utc), onupdate=datetime.now(timezone.utc))
 
     batch: Mapped["Batch"] = relationship("Batch", back_populates="candidate_groups")
     op_records: Mapped[list["OpRecord"]] = relationship("OpRecord", back_populates="group_", cascade="all, delete-orphan")
@@ -47,7 +47,7 @@ class OpRecord(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     group_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("candidate_groups.id", ondelete="CASCADE"))
     action: Mapped[str] = mapped_column(String(100), nullable=False)
-    time: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    time: Mapped[datetime] = mapped_column(DateTime, default=datetime.now(timezone.utc))
     user_name: Mapped[str] = mapped_column(String(200))
     detail: Mapped[str] = mapped_column(Text)
     reason: Mapped[str] = mapped_column(Text, nullable=True)

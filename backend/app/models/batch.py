@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy import String, Integer, Boolean, DateTime, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import UUID
@@ -18,8 +18,8 @@ class Batch(Base):
     modules: Mapped[int] = mapped_column(Integer, default=0)
     groups_count: Mapped[int] = mapped_column(Integer, default=0)
     reviewing: Mapped[int] = mapped_column(Integer, default=0)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
-    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now(timezone.utc))
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now(timezone.utc), onupdate=datetime.now(timezone.utc))
 
     files: Mapped[list["BatchFile"]] = relationship("BatchFile", back_populates="batch", cascade="all, delete-orphan")
     tags: Mapped[list["Tag"]] = relationship("Tag", back_populates="batch", cascade="all, delete-orphan")
@@ -43,7 +43,7 @@ class BatchFile(Base):
     aggregated: Mapped[bool] = mapped_column(Boolean, default=False)
     warn: Mapped[str] = mapped_column(String, nullable=True)
     file_path: Mapped[str] = mapped_column(String(1000))
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now(timezone.utc))
 
     batch: Mapped["Batch"] = relationship("Batch", back_populates="files")
     modules: Mapped[list["ParsedModule"]] = relationship("ParsedModule", back_populates="file", cascade="all, delete-orphan")
