@@ -10,6 +10,14 @@ from app.schemas import CandidateGroupSchema, OpRecordSchema
 router = APIRouter(prefix="/api/candidate-groups", tags=["candidate-groups"])
 
 
+def parse_uuid(value: str, name: str) -> uuid.UUID:
+    """Parse UUID string, raise HTTPException if invalid"""
+    try:
+        return uuid.UUID(value)
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=400, detail=f"Invalid {name}: {value}")
+
+
 @router.get("", response_model=list[CandidateGroupSchema])
 async def list_candidate_groups(db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(CandidateGroup))
@@ -18,8 +26,9 @@ async def list_candidate_groups(db: AsyncSession = Depends(get_db)):
 
 @router.get("/{group_id}", response_model=CandidateGroupSchema)
 async def get_candidate_group(group_id: str, db: AsyncSession = Depends(get_db)):
+    group_id = parse_uuid(group_id, "group_id")
     result = await db.execute(
-        select(CandidateGroup).where(CandidateGroup.id == uuid.UUID(group_id))
+        select(CandidateGroup).where(CandidateGroup.id == group_id)
     )
     group = result.scalar_one_or_none()
     if not group:
@@ -32,12 +41,16 @@ async def create_candidate_group(
     body: dict = Body(...),
     db: AsyncSession = Depends(get_db)
 ):
-    """Create candidate group"""
+    batch_id = body.get("batch_id")
+    if not batch_id:
+        raise HTTPException(status_code=400, detail="batch_id is required")
+
     group = CandidateGroup(
-        batch_id=uuid.UUID(body["batch_id"]),
-        name=body.get("tag", ""),
+        batch_id=parse_uuid(batch_id, "batch_id"),
+        name=body.get("name", body.get("tag", "")),
         tag=body.get("tag", ""),
-        baseline_module_id=uuid.UUID(body["baseline_module_id"]) if body.get("baseline_module_id") else None,
+        industry=body.get("industry", ""),
+        baseline_module_id=parse_uuid(bm) if (bm := body.get("baseline_module_id")) else None,
         stage="identified",
     )
     db.add(group)
@@ -47,8 +60,9 @@ async def create_candidate_group(
 
 @router.post("/{group_id}/confirm")
 async def confirm_group(group_id: str, db: AsyncSession = Depends(get_db)):
+    group_id = parse_uuid(group_id, "group_id")
     result = await db.execute(
-        select(CandidateGroup).where(CandidateGroup.id == uuid.UUID(group_id))
+        select(CandidateGroup).where(CandidateGroup.id == group_id)
     )
     group = result.scalar_one_or_none()
     if not group:
@@ -61,15 +75,16 @@ async def confirm_group(group_id: str, db: AsyncSession = Depends(get_db)):
 @router.post("/{group_id}/keep-baseline")
 async def keep_baseline(group_id: str, db: AsyncSession = Depends(get_db)):
     """Keep baseline module"""
+    group_id = parse_uuid(group_id, "group_id")
     result = await db.execute(
-        select(CandidateGroup).where(CandidateGroup.id == uuid.UUID(group_id))
+        select(CandidateGroup).where(CandidateGroup.id == group_id)
     )
     group = result.scalar_one_or_none()
     if not group:
         raise HTTPException(status_code=404, detail="Group not found")
 
     op_record = OpRecord(
-        group_id=uuid.UUID(group_id),
+        group_id=group_id,
         action="keep_baseline",
         user_name="system",
         detail="保留基准模块",
@@ -82,8 +97,9 @@ async def keep_baseline(group_id: str, db: AsyncSession = Depends(get_db)):
 
 @router.post("/{group_id}/ingest")
 async def ingest_group(group_id: str, db: AsyncSession = Depends(get_db)):
+    group_id = parse_uuid(group_id, "group_id")
     result = await db.execute(
-        select(CandidateGroup).where(CandidateGroup.id == uuid.UUID(group_id))
+        select(CandidateGroup).where(CandidateGroup.id == group_id)
     )
     group = result.scalar_one_or_none()
     if not group:
@@ -91,7 +107,7 @@ async def ingest_group(group_id: str, db: AsyncSession = Depends(get_db)):
     group.stage = "ingested"
 
     op_record = OpRecord(
-        group_id=uuid.UUID(group_id),
+        group_id=group_id,
         action="ingest",
         user_name="system",
         detail="入知识库",
@@ -109,19 +125,20 @@ async def reject_group(
     db: AsyncSession = Depends(get_db)
 ):
     """Reject group - reason required"""
+    group_id = parse_uuid(group_id, "group_id")
     reason = body.get("reason")
     if not reason:
         raise HTTPException(status_code=400, detail="reason is required")
 
     result = await db.execute(
-        select(CandidateGroup).where(CandidateGroup.id == uuid.UUID(group_id))
+        select(CandidateGroup).where(CandidateGroup.id == group_id)
     )
     group = result.scalar_one_or_none()
     if not group:
         raise HTTPException(status_code=404, detail="Group not found")
 
     op_record = OpRecord(
-        group_id=uuid.UUID(group_id),
+        group_id=group_id,
         action="reject",
         reason=reason,
         user_name="system",
@@ -140,12 +157,13 @@ async def return_retag(
     db: AsyncSession = Depends(get_db)
 ):
     """Return for retag - reason required"""
+    group_id = parse_uuid(group_id, "group_id")
     reason = body.get("reason")
     if not reason:
         raise HTTPException(status_code=400, detail="reason is required")
 
     result = await db.execute(
-        select(CandidateGroup).where(CandidateGroup.id == uuid.UUID(group_id))
+        select(CandidateGroup).where(CandidateGroup.id == group_id)
     )
     group = result.scalar_one_or_none()
     if not group:
@@ -154,7 +172,7 @@ async def return_retag(
     group.stage = "aggregating"
 
     op_record = OpRecord(
-        group_id=uuid.UUID(group_id),
+        group_id=group_id,
         action="return_retag",
         reason=reason,
         user_name="system",
@@ -173,10 +191,11 @@ async def split_group(
     db: AsyncSession = Depends(get_db)
 ):
     """Split candidate group"""
+    group_id = parse_uuid(group_id, "group_id")
     templates = body.get("templates", [])
 
     result = await db.execute(
-        select(CandidateGroup).where(CandidateGroup.id == uuid.UUID(group_id))
+        select(CandidateGroup).where(CandidateGroup.id == group_id)
     )
     group = result.scalar_one_or_none()
     if not group:
@@ -200,8 +219,9 @@ async def split_group(
 
 @router.get("/{group_id}/op-records", response_model=list[OpRecordSchema])
 async def get_op_records(group_id: str, db: AsyncSession = Depends(get_db)):
+    group_id = parse_uuid(group_id, "group_id")
     result = await db.execute(
-        select(OpRecord).where(OpRecord.group_id == uuid.UUID(group_id))
+        select(OpRecord).where(OpRecord.group_id == group_id)
     )
     return result.scalars().all()
 
@@ -216,8 +236,9 @@ async def batch_ingest(
     failed = []
     for id in ids:
         try:
+            gid = parse_uuid(id, "id")
             result = await db.execute(
-                select(CandidateGroup).where(CandidateGroup.id == uuid.UUID(id))
+                select(CandidateGroup).where(CandidateGroup.id == gid)
             )
             group = result.scalar_one_or_none()
             if group:
@@ -239,8 +260,9 @@ async def batch_return(
     failed = []
     for id in ids:
         try:
+            gid = parse_uuid(id, "id")
             result = await db.execute(
-                select(CandidateGroup).where(CandidateGroup.id == uuid.UUID(id))
+                select(CandidateGroup).where(CandidateGroup.id == gid)
             )
             group = result.scalar_one_or_none()
             if group:
