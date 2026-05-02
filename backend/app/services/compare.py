@@ -32,7 +32,7 @@ async def run_module_comparison(batch_id: str, task_id: str) -> dict:
     }
 
 
-async def compute_module_similarity(module_a_id: str, module_b_id: str) -> float:
+async def compute_module_similarity(module_a_id: str, module_b_id: str, db: AsyncSession) -> float:
     """
     Compute similarity between two modules.
     Returns similarity score (0-100).
