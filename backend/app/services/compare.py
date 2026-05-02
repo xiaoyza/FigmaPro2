@@ -1,12 +1,17 @@
 import uuid
 import logging
-from typing import Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
-from app.models import ParsedModule, BatchFile
-from app.services.ai import compare_modules, is_high_similarity, calculate_avg_similarity
-from app.config import settings
+from app.models import ParsedModule
+from app.services.ai import compare_modules
+
+
+def parse_uuid(value: str) -> uuid.UUID:
+    try:
+        return uuid.UUID(value)
+    except ValueError:
+        raise ValueError(f"Invalid UUID format: {value}")
 
 logger = logging.getLogger(__name__)
 
@@ -39,13 +44,13 @@ async def compute_module_similarity(module_a_id: str, module_b_id: str, db: Asyn
     """
     # Get module A
     result_a = await db.execute(
-        select(ParsedModule).where(ParsedModule.id == uuid.UUID(module_a_id))
+        select(ParsedModule).where(ParsedModule.id == parse_uuid(module_a_id))
     )
     module_a = result_a.scalar_one_or_none()
 
     # Get module B
     result_b = await db.execute(
-        select(ParsedModule).where(ParsedModule.id == uuid.UUID(module_b_id))
+        select(ParsedModule).where(ParsedModule.id == parse_uuid(module_b_id))
     )
     module_b = result_b.scalar_one_or_none()
 
@@ -53,5 +58,9 @@ async def compute_module_similarity(module_a_id: str, module_b_id: str, db: Asyn
         raise ValueError("Module not found")
 
     # Compare summaries
-    similarity = await compare_modules(module_a.summary or "", module_b.summary or "")
+    try:
+        similarity = await compare_modules(module_a.summary or "", module_b.summary or "")
+    except Exception as e:
+        logger.error(f"AI comparison failed: {e}")
+        raise
     return similarity
