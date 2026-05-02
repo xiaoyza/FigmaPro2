@@ -35,6 +35,12 @@ async def upload_files(
     files: list[UploadFile] = File(...),
     db: AsyncSession = Depends(get_db)
 ):
+    # Verify batch exists first
+    result = await db.execute(select(Batch).where(Batch.id == uuid.UUID(batch_id)))
+    batch = result.scalar_one_or_none()
+    if not batch:
+        raise HTTPException(status_code=404, detail="Batch not found")
+
     batch_files = []
     for idx, upload_file in enumerate(files):
         file_path = await save_file(upload_file, batch_id, str(uuid.uuid4()))

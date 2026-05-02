@@ -1,3 +1,4 @@
+import asyncio
 import os
 import uuid as uuid_lib
 from fastapi import UploadFile
@@ -8,8 +9,11 @@ async def save_file(upload_file: UploadFile, batch_id: str, file_id: str) -> str
     os.makedirs(upload_dir, exist_ok=True)
 
     file_path = os.path.join(upload_dir, upload_file.filename)
-    with open(file_path, "wb") as f:
-        content = await upload_file.read()
-        f.write(content)
-
+    content = await upload_file.read()
+    # Run blocking I/O in thread pool
+    await asyncio.to_thread(_write_file, file_path, content)
     return file_path
+
+def _write_file(file_path: str, content: bytes) -> None:
+    with open(file_path, "wb") as f:
+        f.write(content)
