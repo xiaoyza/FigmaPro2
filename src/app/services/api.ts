@@ -43,7 +43,7 @@ export async function startParse(batchId: string) {
   if (USE_MOCK) {
     return { data: { taskId: 'parse-task-001' }, success: true };
   }
-  const res = await fetch(`${API_BASE}/batches/${batchId}/parse:start`, { method: 'POST' });
+  const res = await fetch(`${API_BASE}/batches/${batchId}/parse/start`, { method: 'POST' });
   return res.json();
 }
 
@@ -61,7 +61,7 @@ export async function retryFileParse(fileId: string) {
   if (USE_MOCK) {
     return { data: { success: true }, success: true };
   }
-  const res = await fetch(`${API_BASE}/files/${fileId}/parse:retry`, { method: 'POST' });
+  const res = await fetch(`${API_BASE}/files/${fileId}/parse/retry`, { method: 'POST' });
   return res.json();
 }
 
@@ -77,7 +77,7 @@ export async function submitForReview(batchId: string) {
   if (USE_MOCK) {
     return { data: { success: true }, success: true };
   }
-  const res = await fetch(`${API_BASE}/batches/${batchId}/review:submit`, { method: 'POST' });
+  const res = await fetch(`${API_BASE}/batches/${batchId}/review/submit`, { method: 'POST' });
   return res.json();
 }
 
@@ -111,7 +111,7 @@ export async function recomputeAlign(moduleId: string) {
   if (USE_MOCK) {
     return { data: { success: true }, success: true };
   }
-  const res = await fetch(`${API_BASE}/modules/${moduleId}:recompute-align`, { method: 'POST' });
+  const res = await fetch(`${API_BASE}/modules/${moduleId}/recompute-align`, { method: 'POST' });
   return res.json();
 }
 
@@ -145,7 +145,7 @@ export async function mergeTags(sourceTag: string, targetTag: string) {
   if (USE_MOCK) {
     return { data: { success: true }, success: true };
   }
-  const res = await fetch(`${API_BASE}/tags:merge`, {
+  const res = await fetch(`${API_BASE}/tags/merge`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ source: sourceTag, target: targetTag }),
@@ -165,7 +165,7 @@ export async function saveTags(batchId: string, tags: unknown[]) {
   if (USE_MOCK) {
     return { data: { success: true }, success: true };
   }
-  const res = await fetch(`${API_BASE}/batches/${batchId}/tags:save`, {
+  const res = await fetch(`${API_BASE}/batches/${batchId}/tags/save`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ tags }),
@@ -191,7 +191,7 @@ export async function mergeModules(sourceId: string, targetId: string) {
   if (USE_MOCK) {
     return { data: { success: true }, success: true };
   }
-  const res = await fetch(`${API_BASE}/modules:merge`, {
+  const res = await fetch(`${API_BASE}/modules/merge`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ sourceId, targetId }),
@@ -203,7 +203,7 @@ export async function splitModule(moduleId: string, splitPoints: string[]) {
   if (USE_MOCK) {
     return { data: { success: true }, success: true };
   }
-  const res = await fetch(`${API_BASE}/modules/${moduleId}:split`, {
+  const res = await fetch(`${API_BASE}/modules/${moduleId}/split`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ splitPoints }),
@@ -236,7 +236,7 @@ export async function confirmCandidateGroup(id: string) {
   if (USE_MOCK) {
     return { data: { success: true }, success: true };
   }
-  const res = await fetch(`${API_BASE}/candidate-groups/${id}:confirm`, { method: 'POST' });
+  const res = await fetch(`${API_BASE}/candidate-groups/${id}/confirm`, { method: 'POST' });
   return res.json();
 }
 
@@ -244,7 +244,7 @@ export async function keepBaseline(id: string) {
   if (USE_MOCK) {
     return { data: { success: true }, success: true };
   }
-  const res = await fetch(`${API_BASE}/candidate-groups/${id}:keep-baseline`, { method: 'POST' });
+  const res = await fetch(`${API_BASE}/candidate-groups/${id}/keep-baseline`, { method: 'POST' });
   return res.json();
 }
 
@@ -252,7 +252,7 @@ export async function returnRetag(id: string, reason: string) {
   if (USE_MOCK) {
     return { data: { success: true }, success: true };
   }
-  const res = await fetch(`${API_BASE}/candidate-groups/${id}:return-retag`, {
+  const res = await fetch(`${API_BASE}/candidate-groups/${id}/return-retag`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ reason }),
@@ -264,7 +264,7 @@ export async function rejectCandidateGroup(id: string, reason: string) {
   if (USE_MOCK) {
     return { data: { success: true }, success: true };
   }
-  const res = await fetch(`${API_BASE}/candidate-groups/${id}:reject`, {
+  const res = await fetch(`${API_BASE}/candidate-groups/${id}/reject`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ reason }),
@@ -276,7 +276,7 @@ export async function ingestCandidateGroup(id: string) {
   if (USE_MOCK) {
     return { data: { success: true }, success: true };
   }
-  const res = await fetch(`${API_BASE}/candidate-groups/${id}:ingest`, { method: 'POST' });
+  const res = await fetch(`${API_BASE}/candidate-groups/${id}/ingest`, { method: 'POST' });
   return res.json();
 }
 
@@ -284,7 +284,7 @@ export async function splitCandidateGroup(id: string, templates: unknown[]) {
   if (USE_MOCK) {
     return { data: { success: true }, success: true };
   }
-  const res = await fetch(`${API_BASE}/candidate-groups/${id}:split`, {
+  const res = await fetch(`${API_BASE}/candidate-groups/${id}/split`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ templates }),
@@ -296,7 +296,7 @@ export async function batchIngestCandidateGroups(ids: string[]) {
   if (USE_MOCK) {
     return { data: { succeeded: ids, failed: [] }, success: true };
   }
-  const res = await fetch(`${API_BASE}/candidate-groups:batch-ingest`, {
+  const res = await fetch(`${API_BASE}/candidate-groups/batch-ingest`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ids }),
@@ -308,7 +308,7 @@ export async function batchReturnCandidateGroups(ids: string[]) {
   if (USE_MOCK) {
     return { data: { succeeded: ids, failed: [] }, success: true };
   }
-  const res = await fetch(`${API_BASE}/candidate-groups:batch-return`, {
+  const res = await fetch(`${API_BASE}/candidate-groups/batch-return`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ids }),
