@@ -1,6 +1,6 @@
 from datetime import datetime
-from typing import Optional, Any
-from pydantic import BaseModel
+from typing import Optional
+from pydantic import BaseModel, ConfigDict
 
 
 class OpRecordSchema(BaseModel):
@@ -13,8 +13,7 @@ class OpRecordSchema(BaseModel):
     reason: Optional[str] = None
     tone: Optional[str] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class CandidateGroupSchema(BaseModel):
@@ -38,7 +37,7 @@ class CandidateGroupSchema(BaseModel):
     baseline_page: str
     baseline_summary: str
     baseline_module_id: Optional[str] = None
-    members: list[Any]
+    members: list
     commons: list[str]
     diffs: list[str]
     not_reuse: list[str]
@@ -46,5 +45,4 @@ class CandidateGroupSchema(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
