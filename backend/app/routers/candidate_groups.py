@@ -146,6 +146,7 @@ async def reject_group(
         tone="red",
     )
     db.add(op_record)
+    group.stage = "rejected"
     await db.commit()
     return {"success": True}
 
@@ -208,7 +209,25 @@ async def split_group(
             name=template.get("name", group.name),
             tag=template.get("tag", group.tag),
             template_title=template.get("template_title", ""),
+            industry=template.get("industry", group.industry or ""),
+            high_count=0,
+            same_tag=0,
+            total_count=0,
+            avg_similarity=0.0,
+            source_docs=0,
+            diff_summary=template.get("diff_summary", ""),
+            recommend="medium",
+            version_suggest="待审核",
             stage="identified",
+            baseline_doc="",
+            baseline_title="",
+            baseline_page="",
+            baseline_summary="",
+            members=[],
+            commons=[],
+            diffs=[],
+            not_reuse=[],
+            suggestion="hold",
         )
         db.add(new_group)
         new_groups.append(new_group)

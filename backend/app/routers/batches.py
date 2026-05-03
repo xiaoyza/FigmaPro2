@@ -16,9 +16,18 @@ _comparison_tasks: dict[str, dict] = {}
 router = APIRouter(prefix="/api/batches", tags=["batches"])
 
 
+def parse_uuid(value: str, name: str) -> uuid.UUID:
+    """Parse UUID string, raise HTTPException if invalid"""
+    try:
+        return uuid.UUID(value)
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=400, detail=f"Invalid {name}: {value}")
+
+
 @router.get("/{batch_id}", response_model=BatchSchema)
 async def get_batch(batch_id: str, db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(Batch).where(Batch.id == uuid.UUID(batch_id)))
+    batch_id = parse_uuid(batch_id, "batch_id")
+    result = await db.execute(select(Batch).where(Batch.id == batch_id))
     batch = result.scalar_one_or_none()
     if not batch:
         raise HTTPException(status_code=404, detail="Batch not found")
@@ -27,8 +36,9 @@ async def get_batch(batch_id: str, db: AsyncSession = Depends(get_db)):
 
 @router.get("/{batch_id}/files", response_model=list[BatchFileSchema])
 async def get_batch_files(batch_id: str, db: AsyncSession = Depends(get_db)):
+    batch_id = parse_uuid(batch_id, "batch_id")
     result = await db.execute(
-        select(BatchFile).where(BatchFile.batch_id == uuid.UUID(batch_id))
+        select(BatchFile).where(BatchFile.batch_id == batch_id)
     )
     return result.scalars().all()
 
@@ -40,16 +50,17 @@ async def upload_files(
     db: AsyncSession = Depends(get_db)
 ):
     # Verify batch exists first
-    result = await db.execute(select(Batch).where(Batch.id == uuid.UUID(batch_id)))
+    batch_id = parse_uuid(batch_id, "batch_id")
+    result = await db.execute(select(Batch).where(Batch.id == batch_id))
     batch = result.scalar_one_or_none()
     if not batch:
         raise HTTPException(status_code=404, detail="Batch not found")
 
     batch_files = []
     for idx, upload_file in enumerate(files):
-        file_path = await save_file(upload_file, batch_id, str(uuid.uuid4()))
+        file_path = await save_file(upload_file, str(batch_id), str(uuid.uuid4()))
         batch_file = BatchFile(
-            batch_id=uuid.UUID(batch_id),
+            batch_id=batch_id,
             code=f"文档{chr(65 + idx)}",
             name=upload_file.filename,
             size=str(upload_file.size),
@@ -67,8 +78,9 @@ async def upload_files(
 @router.get("/{batch_id}/tags", response_model=list[TagSchema])
 async def get_batch_tags(batch_id: str, db: AsyncSession = Depends(get_db)):
     """Get batch tag pool"""
+    batch_id = parse_uuid(batch_id, "batch_id")
     result = await db.execute(
-        select(Tag).where(Tag.batch_id == uuid.UUID(batch_id))
+        select(Tag).where(Tag.batch_id == batch_id)
     )
     return result.scalars().all()
 
@@ -79,13 +91,15 @@ async def start_parse(
     background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db)
 ):
+    batch_id = parse_uuid(batch_id, "batch_id")
     task_id = f"parse-{batch_id}-{uuid.uuid4()}"
     return {"taskId": task_id, "status": "processing"}
 
 
 @router.post("/{batch_id}/review/submit")
 async def submit_review(batch_id: str, db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(Batch).where(Batch.id == uuid.UUID(batch_id)))
+    batch_id = parse_uuid(batch_id, "batch_id")
+    result = await db.execute(select(Batch).where(Batch.id == batch_id))
     batch = result.scalar_one_or_none()
     if not batch:
         raise HTTPException(status_code=404, detail="Batch not found")
@@ -96,7 +110,8 @@ async def submit_review(batch_id: str, db: AsyncSession = Depends(get_db)):
 
 @router.get("/{batch_id}/export")
 async def export_batch(batch_id: str, db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(Batch).where(Batch.id == uuid.UUID(batch_id)))
+    batch_id = parse_uuid(batch_id, "batch_id")
+    result = await db.execute(select(Batch).where(Batch.id == batch_id))
     batch = result.scalar_one_or_none()
     if not batch:
         raise HTTPException(status_code=404, detail="Batch not found")
@@ -109,8 +124,9 @@ async def start_module_comparison(
     db: AsyncSession = Depends(get_db)
 ):
     """Start module comparison for a batch"""
+    batch_id = parse_uuid(batch_id, "batch_id")
     # Verify batch exists
-    result = await db.execute(select(Batch).where(Batch.id == uuid.UUID(batch_id)))
+    result = await db.execute(select(Batch).where(Batch.id == batch_id))
     batch = result.scalar_one_or_none()
     if not batch:
         raise HTTPException(status_code=404, detail="Batch not found")
