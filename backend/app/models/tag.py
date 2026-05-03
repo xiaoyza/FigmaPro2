@@ -6,6 +6,12 @@ from sqlalchemy.dialects.postgresql import UUID
 
 from app.database import Base
 
+
+def utc_now():
+    """Return naive UTC datetime for database compatibility."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
 class Tag(Base):
     __tablename__ = "tags"
     __table_args__ = (UniqueConstraint("batch_id", "name", name="uq_tag_batch_name"),)
@@ -17,7 +23,7 @@ class Tag(Base):
     is_standard: Mapped[bool] = mapped_column(Boolean, default=False)
     status: Mapped[str] = mapped_column(String(50), default="pending")
     note: Mapped[str] = mapped_column(String, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now(timezone.utc))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
 
     batch: Mapped["Batch"] = relationship("Batch", back_populates="tags")
     stats: Mapped["TagStats"] = relationship("TagStats", back_populates="tag", uselist=False, cascade="all, delete-orphan")

@@ -1,6 +1,18 @@
 from datetime import datetime
-from typing import Optional
-from pydantic import BaseModel, ConfigDict
+from typing import Optional, List
+from pydantic import BaseModel, ConfigDict, model_validator
+import uuid
+
+
+class ComparisonTaskSchema(BaseModel):
+    taskId: str
+    status: str  # processing, completed, cancelled
+    progress: Optional[int] = None  # 0-100
+    batch_id: str
+    started_at: Optional[datetime] = None
+    completed_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True)
 
 
 class BatchFileSchema(BaseModel):
@@ -20,6 +32,20 @@ class BatchFileSchema(BaseModel):
     file_path: Optional[str] = None
     created_at: datetime
 
+    @model_validator(mode='before')
+    @classmethod
+    def convert_uuids_to_str(cls, data):
+        if hasattr(data, '__dict__'):
+            # Convert from SQLAlchemy model
+            result = {}
+            for key, value in data.__dict__.items():
+                if isinstance(value, uuid.UUID):
+                    result[key] = str(value)
+                else:
+                    result[key] = value
+            return result
+        return data
+
     model_config = ConfigDict(from_attributes=True)
 
 
@@ -35,5 +61,19 @@ class BatchSchema(BaseModel):
     reviewing: int
     created_at: datetime
     updated_at: datetime
+
+    @model_validator(mode='before')
+    @classmethod
+    def convert_uuids_to_str(cls, data):
+        if hasattr(data, '__dict__'):
+            # Convert from SQLAlchemy model
+            result = {}
+            for key, value in data.__dict__.items():
+                if isinstance(value, uuid.UUID):
+                    result[key] = str(value)
+                else:
+                    result[key] = value
+            return result
+        return data
 
     model_config = ConfigDict(from_attributes=True)

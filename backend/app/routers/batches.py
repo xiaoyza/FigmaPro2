@@ -6,8 +6,12 @@ from typing import Optional
 
 from app.database import get_db
 from app.models import Batch, BatchFile, Tag
-from app.schemas import BatchSchema, BatchFileSchema, TagSchema
+from app.schemas import BatchSchema, BatchFileSchema, TagSchema, ComparisonTaskSchema
 from app.utils.storage import save_file
+
+
+# In-memory task tracking (in production, use Redis or similar)
+_comparison_tasks: dict[str, dict] = {}
 
 router = APIRouter(prefix="/api/batches", tags=["batches"])
 
@@ -97,3 +101,56 @@ async def export_batch(batch_id: str, db: AsyncSession = Depends(get_db)):
     if not batch:
         raise HTTPException(status_code=404, detail="Batch not found")
     return {"downloadUrl": f"/mock/export/batch-{batch_id}.json"}
+
+
+@router.post("/{batch_id}/module-comparison/start", response_model=ComparisonTaskSchema)
+async def start_module_comparison(
+    batch_id: str,
+    db: AsyncSession = Depends(get_db)
+):
+    """Start module comparison for a batch"""
+    # Verify batch exists
+    result = await db.execute(select(Batch).where(Batch.id == uuid.UUID(batch_id)))
+    batch = result.scalar_one_or_none()
+    if not batch:
+        raise HTTPException(status_code=404, detail="Batch not found")
+
+    task_id = f"comparison-{batch_id}-{uuid.uuid4()}"
+    _comparison_tasks[task_id] = {
+        "taskId": task_id,
+        "status": "processing",
+        "progress": 0,
+        "batch_id": batch_id,
+    }
+    return ComparisonTaskSchema(**_comparison_tasks[task_id])
+
+
+@router.get("/{batch_id}/module-comparison/{task_id}/progress", response_model=ComparisonTaskSchema)
+async def get_module_comparison_progress(
+    batch_id: str,
+    task_id: str,
+    db: AsyncSession = Depends(get_db)
+):
+    """Get module comparison progress"""
+    task = _comparison_tasks.get(task_id)
+    if not task:
+        raise HTTPException(status_code=404, detail="Task not found")
+    if task["batch_id"] != batch_id:
+        raise HTTPException(status_code=400, detail="Task does not belong to this batch")
+    return ComparisonTaskSchema(**task)
+
+
+@router.post("/{batch_id}/module-comparison/{task_id}/cancel")
+async def cancel_module_comparison(
+    batch_id: str,
+    task_id: str,
+    db: AsyncSession = Depends(get_db)
+):
+    """Cancel a module comparison task"""
+    task = _comparison_tasks.get(task_id)
+    if not task:
+        raise HTTPException(status_code=404, detail="Task not found")
+    if task["batch_id"] != batch_id:
+        raise HTTPException(status_code=400, detail="Task does not belong to this batch")
+    task["status"] = "cancelled"
+    return {"success": True, "taskId": task_id, "status": "cancelled"}

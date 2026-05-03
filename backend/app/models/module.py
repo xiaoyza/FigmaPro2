@@ -6,6 +6,12 @@ from sqlalchemy.dialects.postgresql import UUID
 
 from app.database import Base
 
+
+def utc_now():
+    """Return naive UTC datetime for database compatibility."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
 class ParsedModule(Base):
     __tablename__ = "parsed_modules"
 
@@ -17,6 +23,6 @@ class ParsedModule(Base):
     summary: Mapped[str] = mapped_column(Text)
     confidence: Mapped[float] = mapped_column(Float)
     ignored: Mapped[bool] = mapped_column(Boolean, default=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now(timezone.utc))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
 
     file: Mapped["BatchFile"] = relationship("BatchFile", back_populates="modules")

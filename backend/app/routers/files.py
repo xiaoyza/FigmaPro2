@@ -4,7 +4,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
 from app.database import get_db
-from app.models import BatchFile
+from app.models import BatchFile, ParsedModule
+from app.schemas import ParsedModuleSchema
 
 router = APIRouter(prefix="/api/files", tags=["files"])
 
@@ -52,3 +53,15 @@ async def export_file(file_id: str, db: AsyncSession = Depends(get_db)):
     await get_file_by_id(file_id, db)
 
     return {"url": f"/mock/export/file-{file_id}.json"}
+
+
+@router.get("/{file_id}/modules", response_model=list[ParsedModuleSchema])
+async def get_file_modules(file_id: str, db: AsyncSession = Depends(get_db)):
+    """Get all parsed modules for a file"""
+    file = await get_file_by_id(file_id, db)
+
+    result = await db.execute(
+        select(ParsedModule).where(ParsedModule.file_id == file.id)
+    )
+    modules = result.scalars().all()
+    return [ParsedModuleSchema.model_validate(m) for m in modules]

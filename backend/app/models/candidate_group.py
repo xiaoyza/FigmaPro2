@@ -6,6 +6,12 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 
+
+def utc_now():
+    """Return naive UTC datetime for database compatibility."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
 class CandidateGroup(Base):
     __tablename__ = "candidate_groups"
 
@@ -34,8 +40,8 @@ class CandidateGroup(Base):
     diffs: Mapped[list] = mapped_column(ARRAY(Text), default=list)
     not_reuse: Mapped[list] = mapped_column(ARRAY(Text), default=list)
     suggestion: Mapped[str] = mapped_column(String(20))
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now(timezone.utc))
-    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now(timezone.utc), onupdate=datetime.now(timezone.utc))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now, onupdate=utc_now)
 
     batch: Mapped["Batch"] = relationship("Batch", back_populates="candidate_groups")
     op_records: Mapped[list["OpRecord"]] = relationship("OpRecord", back_populates="group_", cascade="all, delete-orphan")
@@ -47,7 +53,7 @@ class OpRecord(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     group_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("candidate_groups.id", ondelete="CASCADE"))
     action: Mapped[str] = mapped_column(String(100), nullable=False)
-    time: Mapped[datetime] = mapped_column(DateTime, default=datetime.now(timezone.utc))
+    time: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
     user_name: Mapped[str] = mapped_column(String(200))
     detail: Mapped[str] = mapped_column(Text)
     reason: Mapped[str] = mapped_column(Text, nullable=True)
